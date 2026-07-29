@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>セルフチェックイン分析レポート 2026年6月〜7月</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@400;600;700&display=swap');
+:root{
+  --ink:#1a1a2e;--ink-mid:#4a4a6a;--ink-light:#9090b0;
+  --bg:#f5f5fa;--surface:#fff;--border:#e2e2ef;
+  --blue:#3b5bdb;--green:#0ca678;--amber:#f59f00;--red:#e03131;--purple:#7048e8;
+  --row-alt:#f1f1f8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans JP','Inter',sans-serif;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.6;}
+
+.hdr{background:var(--ink);color:#fff;padding:44px 56px 36px;position:relative;overflow:hidden;}
+.hdr::before{content:'';position:absolute;right:-60px;top:-60px;width:320px;height:320px;border-radius:50%;background:rgba(59,91,219,.15);}
+.hdr-tag{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#7c8fef;font-weight:700;margin-bottom:10px;}
+.hdr h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px;position:relative;z-index:1;}
+.hdr .sub{color:rgba(255,255,255,.55);font-size:12.5px;position:relative;z-index:1;}
+
+.tab-nav{display:flex;gap:0;background:var(--ink);border-bottom:1px solid #2d2d50;padding:0 56px;}
+.tab-nav button{padding:12px 22px;background:none;border:none;border-bottom:2px solid transparent;color:rgba(255,255,255,.5);font:600 12px 'Noto Sans JP',sans-serif;cursor:pointer;letter-spacing:.04em;transition:all .2s;}
+.tab-nav button.active{color:#fff;border-bottom-color:var(--blue);}
+
+.page{display:none;}.page.active{display:block;}
+.wrap{max-width:1160px;margin:0 auto;padding:36px 40px;}
+
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;position:relative;overflow:hidden;}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.kpi.c1::after{background:var(--blue);}
+.kpi.c2::after{background:var(--green);}
+.kpi.c3::after{background:var(--amber);}
+.kpi.c4::after{background:var(--red);}
+.kpi-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-light);margin-bottom:8px;font-weight:600;}
+.kpi-val{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1;}
+.kpi-note{font-size:11px;color:var(--ink-mid);margin-top:5px;}
+
+.sec-head{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-mid);border-left:3px solid var(--blue);padding-left:10px;margin-bottom:18px;}
+.formula-note{background:#eef2ff;border:1px solid #c5d0f0;border-radius:8px;padding:10px 16px;font-size:12px;color:#3b5bdb;margin-bottom:20px;}
+.formula-note strong{font-weight:700;}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;}
+.card h3{font-size:12px;font-weight:700;color:var(--ink);margin-bottom:14px;}
+.card canvas{max-height:260px;}
+.card.tall canvas{max-height:360px;}
+
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:24px;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead tr{background:var(--ink);color:#fff;}
+thead th{padding:10px 13px;text-align:right;font-size:10.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;}
+thead th:first-child{text-align:left;}
+tbody tr:nth-child(even){background:var(--row-alt);}
+tbody tr:hover{background:#e8e8f5;}
+tbody td{padding:9px 13px;text-align:right;color:var(--ink-mid);border-bottom:1px solid var(--border);}
+tbody td:first-child{text-align:left;color:var(--ink);font-weight:500;}
+
+.b{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10.5px;font-weight:700;}
+.b-hi{background:#d3f9d8;color:#2f9e44;}
+.b-md{background:#fff3bf;color:#e67700;}
+.b-lo{background:#ffe3e3;color:#c92a2a;}
+.b-zr{background:#f1f3f5;color:#868e96;}
+
+.fbar{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap;}
+.fbar button{padding:5px 13px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--ink-mid);font-size:11.5px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.fbar button.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+.timeline-select{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.loc-btn{padding:4px 11px;border-radius:14px;border:1px solid var(--border);background:var(--surface);font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.loc-btn.sel{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+.ins-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.ins{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;}
+.ins .ico{font-size:20px;margin-bottom:8px;}
+.ins h4{font-size:12.5px;font-weight:700;margin-bottom:6px;}
+.ins p{font-size:12px;color:var(--ink-mid);line-height:1.65;}
+
+.footer{text-align:center;color:var(--ink-light);font-size:11.5px;padding:20px 0 40px;border-top:1px solid var(--border);margin-top:40px;}
+
+.timeline{position:relative;padding-left:24px;margin-bottom:24px;}
+.timeline::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--border);}
+.tl-item{position:relative;margin-bottom:16px;}
+.tl-dot{position:absolute;left:-24px;top:3px;width:14px;height:14px;border-radius:50%;border:2px solid var(--surface);}
+.tl-label{font-size:10px;color:var(--ink-light);font-weight:600;letter-spacing:.06em;}
+.tl-locs{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.tl-loc{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-tag">Analytics Report</div>
+  <h1>セルフチェックイン 分析レポート</h1>
+  <div class="sub">集計期間：2026年6月1日〜7月29日　｜　対象：45拠点（導入済27 / 未導入18）　｜　作成日：2026年7月30日</div>
+</div>
+
+<div class="tab-nav">
+  <button class="active" onclick="showPage('p-summary',this)">サマリー</button>
+  <button onclick="showPage('p-rollout',this)">導入状況・開始日</button>
+  <button onclick="showPage('p-trend',this)">経過週別推移</button>
+  <button onclick="showPage('p-detail',this)">拠点別詳細</button>
+  <button onclick="showPage('p-insights',this)">インサイト</button>
+</div>
+
+<!-- PAGE 1: SUMMARY -->
+<div id="p-summary" class="page active">
+<div class="wrap">
+  <div class="kpi-row">
+    <div class="kpi c1"><div class="kpi-label">総来院数（全期間）</div><div class="kpi-val">177,595</div><div class="kpi-note">45拠点 59日間</div></div>
+    <div class="kpi c2"><div class="kpi-label">ネット問診利用率（平均）</div><div class="kpi-val">72.5%</div><div class="kpi-note">ネット問診数 128,826件</div></div>
+    <div class="kpi c3"><div class="kpi-label">皮膚疾患割合（全体）</div><div class="kpi-val">24.0%</div><div class="kpi-note">皮膚コメント 30,858件</div></div>
+    <div class="kpi c4"><div class="kpi-label">セルフチェックイン導入拠点</div><div class="kpi-val">26<span style="font-size:16px;font-weight:400"> / 43</span></div><div class="kpi-note">未導入 17拠点</div></div>
+  </div>
+
+  <div class="sec-head">セルフチェックイン利用率（導入済27拠点・開始日以降）</div>
+  <div class="formula-note">
+    <strong>セルフチェックイン利用率</strong> ＝ セルフチェックイン件数 ÷（ネット問診者数 － 皮膚コメント数）<br>
+    <span style="font-size:11px;opacity:.8;">※ 皮膚疾患はセルフチェックイン対象外のため、分母から除外しています</span>
+  </div>
+  <div class="g2">
+    <div class="card tall">
+      <h3>セルフチェックイン利用率（%）— 開始日起点・拠点比較</h3>
+      <canvas id="cSelfRate"></canvas>
+    </div>
+    <div class="card tall">
+      <h3>セルフチェックイン件数 / セルフCI対象者数 / 皮膚コメント数（積み上げ）</h3>
+      <canvas id="cStack"></canvas>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <h3>1日平均 セルフチェックイン件数（開始日以降）</h3>
+      <canvas id="cDailyAvg"></canvas>
+    </div>
+    <div class="card">
+      <h3>ネット問診利用率 — 全45拠点（参考）</h3>
+      <canvas id="cUsage"></canvas>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- PAGE 2: ROLLOUT -->
+<div id="p-rollout" class="page">
+<div class="wrap">
+  <div class="sec-head">導入タイムライン（セルフチェックイン1件スタートした日を開始日とする）</div>
+  <div id="tlContainer" style="margin-bottom:32px;"></div>
+  <div class="sec-head">未導入18拠点（参考）</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>拠点名</th><th>来院数</th><th>ネット問診数</th><th>ネット問診利用率</th><th>皮膚コメント数</th><th>皮膚疾患割合</th>
+      </tr></thead>
+      <tbody id="notStartedTbody"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- PAGE 3: TREND -->
+<div id="p-trend" class="page">
+<div class="wrap">
+  <div class="sec-head">経過週別 セルフチェックイン利用率推移（開始日=Week0）</div>
+  <div class="formula-note" style="margin-bottom:14px;">
+    <strong>セルフチェックイン利用率</strong> ＝ セルフチェックイン件数 ÷（ネット問診者数 － 皮膚コメント数）　週次集計
+  </div>
+  <p style="font-size:12px;color:var(--ink-mid);margin-bottom:12px;">表示する拠点を選択（複数可）</p>
+  <div class="timeline-select" id="locBtns"></div>
+  <div class="card" style="margin-bottom:20px;">
+    <canvas id="cWeekly" style="max-height:340px;"></canvas>
+  </div>
+  <div class="sec-head">経過週別 セルフチェックイン件数</div>
+  <div class="card">
+    <canvas id="cWeeklyCount" style="max-height:300px;"></canvas>
+  </div>
+</div>
+</div>
+
+<!-- PAGE 4: DETAIL -->
+<div id="p-detail" class="page">
+<div class="wrap">
+  <div class="formula-note" style="margin-bottom:14px;">
+    <strong>セルフCI利用率</strong> ＝ セルフチェックイン件数 ÷（ネット問診者数 － 皮膚コメント数）　開始日以降の集計
+  </div>
+  <div class="fbar">
+    <button class="active" onclick="sortDetail('セルフCI利用率',this)">セルフCI利用率順</button>
+    <button onclick="sortDetail('来院数合計',this)">来院数順</button>
+    <button onclick="sortDetail('ネット問診利用率',this)">ネット問診利用率順</button>
+    <button onclick="sortDetail('皮膚疾患割合',this)">皮膚疾患割合順</button>
+    <button onclick="sortDetail('集計日数',this)">稼働日数順</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>拠点名</th><th>開始日</th><th>稼働日数</th><th>来院数</th>
+        <th>セルフCI件数</th><th>セルフCI対象数<br><span style="font-weight:400;font-size:9.5px;">（ネット問診－皮膚）</span></th>
+        <th>セルフCI利用率</th><th>1日平均</th><th>ネット問診利用率</th><th>皮膚疾患割合</th>
+      </tr></thead>
+      <tbody id="detailTbody"></tbody>
+    </table>
+  </div>
+  <div class="sec-head" style="margin-top:8px;">未導入拠点（セルフチェックインなし）</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>拠点名</th><th>開始日</th><th>稼働日数</th><th>来院数</th>
+        <th>セルフCI件数</th><th>セルフCI対象数</th>
+        <th>セルフCI利用率</th><th>1日平均</th><th>ネット問診利用率</th><th>皮膚疾患割合</th>
+      </tr></thead>
+      <tbody id="notStartedTbody2"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- PAGE 5: INSIGHTS -->
+<div id="p-insights" class="page">
+<div class="wrap">
+  <div class="sec-head">データから読み取れる主な事項</div>
+  <div class="ins-grid" id="insContainer"></div>
+  <div class="footer">セルフチェックイン分析レポート　｜　集計期間：2026年6月1日〜7月29日　｜　対象：45拠点</div>
+</div>
+</div>
+
+<script>
+const BY_LOC=[{"拠点名":"草加松原","開始日_str":"2026/06/01","集計日数":59,"来院数合計":5761,"自動受付件数合計":1271,"セルフCI対象数合計":3222,"セルフCI利用率":39.4,"ネット問診利用率":75.8,"皮膚疾患割合":26.2,"1日平均セルフCI":21.5},{"拠点名":"千葉ニュータウン中央","開始日_str":"2026/06/08","集計日数":52,"来院数合計":2902,"自動受付件数合計":753,"セルフCI対象数合計":1712,"セルフCI利用率":44.0,"ネット問診利用率":77.5,"皮膚疾患割合":23.9,"1日平均セルフCI":14.5},{"拠点名":"新鎌ケ谷","開始日_str":"2026/06/15","集計日数":45,"来院数合計":4461,"自動受付件数合計":86,"セルフCI対象数合計":2536,"セルフCI利用率":3.4,"ネット問診利用率":76.7,"皮膚疾患割合":25.8,"1日平均セルフCI":1.9},{"拠点名":"天王町","開始日_str":"2026/06/22","集計日数":38,"来院数合計":3008,"自動受付件数合計":246,"セルフCI対象数合計":1541,"セルフCI利用率":16.0,"ネット問診利用率":70.7,"皮膚疾患割合":27.5,"1日平均セルフCI":6.5},{"拠点名":"錦糸町","開始日_str":"2026/06/23","集計日数":37,"来院数合計":2275,"自動受付件数合計":351,"セルフCI対象数合計":1184,"セルフCI利用率":29.6,"ネット問診利用率":71.1,"皮膚疾患割合":26.8,"1日平均セルフCI":9.5},{"拠点名":"村上","開始日_str":"2026/06/24","集計日数":36,"来院数合計":2877,"自動受付件数合計":68,"セルフCI対象数合計":1717,"セルフCI利用率":4.0,"ネット問診利用率":79.2,"皮膚疾患割合":24.7,"1日平均セルフCI":1.9},{"拠点名":"二和向台","開始日_str":"2026/06/29","集計日数":31,"来院数合計":1376,"自動受付件数合計":261,"セルフCI対象数合計":742,"セルフCI利用率":35.2,"ネット問診利用率":77.5,"皮膚疾患割合":30.4,"1日平均セルフCI":8.4},{"拠点名":"小田栄","開始日_str":"2026/07/01","集計日数":29,"来院数合計":1958,"自動受付件数合計":475,"セルフCI対象数合計":1064,"セルフCI利用率":44.6,"ネット問診利用率":74.7,"皮膚疾患割合":27.3,"1日平均セルフCI":16.4},{"拠点名":"東品川","開始日_str":"2026/07/06","集計日数":24,"来院数合計":2047,"自動受付件数合計":474,"セルフCI対象数合計":1128,"セルフCI利用率":42.0,"ネット問診利用率":74.9,"皮膚疾患割合":26.5,"1日平均セルフCI":19.8},{"拠点名":"亀有","開始日_str":"2026/07/06","集計日数":24,"来院数合計":2493,"自動受付件数合計":134,"セルフCI対象数合計":1196,"セルフCI利用率":11.2,"ネット問診利用率":62.8,"皮膚疾患割合":23.6,"1日平均セルフCI":5.6},{"拠点名":"北葛西","開始日_str":"2026/07/13","集計日数":17,"来院数合計":1156,"自動受付件数合計":64,"セルフCI対象数合計":634,"セルフCI利用率":10.1,"ネット問診利用率":66.1,"皮膚疾患割合":17.0,"1日平均セルフCI":3.8},{"拠点名":"東岸和田","開始日_str":"2026/07/13","集計日数":17,"来院数合計":1105,"自動受付件数合計":37,"セルフCI対象数合計":640,"セルフCI利用率":5.8,"ネット問診利用率":71.9,"皮膚疾患割合":19.5,"1日平均セルフCI":2.2},{"拠点名":"武蔵小山","開始日_str":"2026/07/13","集計日数":17,"来院数合計":1058,"自動受付件数合計":133,"セルフCI対象数合計":549,"セルフCI利用率":24.2,"ネット問診利用率":71.7,"皮膚疾患割合":27.7,"1日平均セルフCI":7.8},{"拠点名":"豊中駅前","開始日_str":"2026/07/13","集計日数":17,"来院数合計":995,"自動受付件数合計":3,"セルフCI対象数合計":603,"セルフCI利用率":0.5,"ネット問診利用率":78.2,"皮膚疾患割合":22.5,"1日平均セルフCI":0.2},{"拠点名":"天美","開始日_str":"2026/07/15","集計日数":15,"来院数合計":804,"自動受付件数合計":4,"セルフCI対象数合計":479,"セルフCI利用率":0.8,"ネット問診利用率":74.0,"皮膚疾患割合":19.5,"1日平均セルフCI":0.3},{"拠点名":"鶴見緑地","開始日_str":"2026/07/15","集計日数":15,"来院数合計":839,"自動受付件数合計":3,"セルフCI対象数合計":447,"セルフCI利用率":0.7,"ネット問診利用率":71.0,"皮膚疾患割合":25.0,"1日平均セルフCI":0.2},{"拠点名":"用賀","開始日_str":"2026/07/18","集計日数":12,"来院数合計":322,"自動受付件数合計":18,"セルフCI対象数合計":167,"セルフCI利用率":10.8,"ネット問診利用率":67.7,"皮膚疾患割合":23.4,"1日平均セルフCI":1.5},{"拠点名":"武蔵小杉","開始日_str":"2026/07/21","集計日数":9,"来院数合計":639,"自動受付件数合計":6,"セルフCI対象数合計":347,"セルフCI利用率":1.7,"ネット問診利用率":80.6,"皮膚疾患割合":32.6,"1日平均セルフCI":0.7},{"拠点名":"北綾瀬","開始日_str":"2026/07/21","集計日数":9,"来院数合計":645,"自動受付件数合計":8,"セルフCI対象数合計":367,"セルフCI利用率":2.2,"ネット問診利用率":77.4,"皮膚疾患割合":26.5,"1日平均セルフCI":0.9},{"拠点名":"海老名","開始日_str":"2026/07/22","集計日数":8,"来院数合計":696,"自動受付件数合計":17,"セルフCI対象数合計":388,"セルフCI利用率":4.4,"ネット問診利用率":73.7,"皮膚疾患割合":24.4,"1日平均セルフCI":2.1},{"拠点名":"志木","開始日_str":"2026/07/22","集計日数":8,"来院数合計":676,"自動受付件数合計":18,"セルフCI対象数合計":368,"セルフCI利用率":4.9,"ネット問診利用率":74.9,"皮膚疾患割合":27.3,"1日平均セルフCI":2.2},{"拠点名":"相模大野","開始日_str":"2026/07/23","集計日数":7,"来院数合計":349,"自動受付件数合計":13,"セルフCI対象数合計":192,"セルフCI利用率":6.8,"ネット問診利用率":80.2,"皮膚疾患割合":31.4,"1日平均セルフCI":1.9},{"拠点名":"相模原","開始日_str":"2026/07/24","集計日数":6,"来院数合計":474,"自動受付件数合計":11,"セルフCI対象数合計":257,"セルフCI利用率":4.3,"ネット問診利用率":74.5,"皮膚疾患割合":27.2,"1日平均セルフCI":1.8},{"拠点名":"東雲","開始日_str":"2026/07/25","集計日数":5,"来院数合計":211,"自動受付件数合計":30,"セルフCI対象数合計":120,"セルフCI利用率":25.0,"ネット問診利用率":76.3,"皮膚疾患割合":25.5,"1日平均セルフCI":6.0},{"拠点名":"川口","開始日_str":"2026/07/26","集計日数":4,"来院数合計":350,"自動受付件数合計":3,"セルフCI対象数合計":168,"セルフCI利用率":1.8,"ネット問診利用率":68.6,"皮膚疾患割合":30.0,"1日平均セルフCI":0.8},{"拠点名":"新百合ヶ丘","開始日_str":"2026/07/27","集計日数":3,"来院数合計":186,"自動受付件数合計":7,"セルフCI対象数合計":108,"セルフCI利用率":6.5,"ネット問診利用率":79.0,"皮膚疾患割合":26.5,"1日平均セルフCI":2.3}];
+
+const NOT_STARTED=[{"拠点名":"今里","来院数合計":2041,"ネット問診数合計":1265,"皮膚コメント数合計":322,"ネット問診利用率":62.0,"皮膚疾患割合":25.5},{"拠点名":"代官山T-SITE","来院数合計":3045,"ネット問診数合計":2078,"皮膚コメント数合計":567,"ネット問診利用率":68.2,"皮膚疾患割合":27.3},{"拠点名":"光が丘","来院数合計":6086,"ネット問診数合計":4511,"皮膚コメント数合計":1057,"ネット問診利用率":74.1,"皮膚疾患割合":23.4},{"拠点名":"八千代緑が丘","来院数合計":4306,"ネット問診数合計":3437,"皮膚コメント数合計":764,"ネット問診利用率":79.8,"皮膚疾患割合":22.2},{"拠点名":"千里丘","来院数合計":1287,"ネット問診数合計":882,"皮膚コメント数合計":171,"ネット問診利用率":68.5,"皮膚疾患割合":19.4},{"拠点名":"国立","来院数合計":3848,"ネット問診数合計":2814,"皮膚コメント数合計":691,"ネット問診利用率":73.1,"皮膚疾患割合":24.6},{"拠点名":"堺鉄砲町","来院数合計":2734,"ネット問診数合計":1886,"皮膚コメント数合計":361,"ネット問診利用率":69.0,"皮膚疾患割合":19.1},{"拠点名":"東戸塚","来院数合計":5115,"ネット問診数合計":4026,"皮膚コメント数合計":1004,"ネット問診利用率":78.7,"皮膚疾患割合":24.9},{"拠点名":"板橋","来院数合計":4649,"ネット問診数合計":3189,"皮膚コメント数合計":695,"ネット問診利用率":68.6,"皮膚疾患割合":21.8},{"拠点名":"武蔵境","来院数合計":2393,"ネット問診数合計":1803,"皮膚コメント数合計":456,"ネット問診利用率":75.3,"皮膚疾患割合":25.3},{"拠点名":"流山おおたかの森","来院数合計":5467,"ネット問診数合計":3925,"皮膚コメント数合計":924,"ネット問診利用率":71.8,"皮膚疾患割合":23.5},{"拠点名":"稲毛海岸","来院数合計":4790,"ネット問診数合計":3484,"皮膚コメント数合計":926,"ネット問診利用率":72.7,"皮膚疾患割合":26.6},{"拠点名":"茅ヶ崎","来院数合計":5579,"ネット問診数合計":4195,"皮膚コメント数合計":983,"ネット問診利用率":75.2,"皮膚疾患割合":23.4},{"拠点名":"西新井","来院数合計":5324,"ネット問診数合計":3606,"皮膚コメント数合計":951,"ネット問診利用率":67.7,"皮膚疾患割合":26.4},{"拠点名":"長吉長原","来院数合計":2737,"ネット問診数合計":1783,"皮膚コメント数合計":402,"ネット問診利用率":65.1,"皮膚疾患割合":22.5},{"拠点名":"阿波座","来院数合計":2413,"ネット問診数合計":1664,"皮膚コメント数合計":350,"ネット問診利用率":69.0,"皮膚疾患割合":21.0},{"拠点名":"高田","来院数合計":3444,"ネット問診数合計":2576,"皮膚コメント数合計":597,"ネット問診利用率":74.8,"皮膚疾患割合":23.2}];
+
+const WEEKLY=[{"拠点名":"亀有","経過週":0,"自動受付件数":74,"来院数":742,"セルフCI対象数":368,"セルフCI利用率":20.1},{"拠点名":"亀有","経過週":1,"自動受付件数":28,"来院数":687,"セルフCI対象数":332,"セルフCI利用率":8.4},{"拠点名":"亀有","経過週":2,"自動受付件数":16,"来院数":788,"セルフCI対象数":373,"セルフCI利用率":4.3},{"拠点名":"亀有","経過週":3,"自動受付件数":16,"来院数":276,"セルフCI対象数":123,"セルフCI利用率":13.0},{"拠点名":"二和向台","経過週":0,"自動受付件数":44,"来院数":310,"セルフCI対象数":173,"セルフCI利用率":25.4},{"拠点名":"二和向台","経過週":1,"自動受付件数":77,"来院数":313,"セルフCI対象数":179,"セルフCI利用率":43.0},{"拠点名":"二和向台","経過週":2,"自動受付件数":61,"来院数":346,"セルフCI対象数":160,"セルフCI利用率":38.1},{"拠点名":"二和向台","経過週":3,"自動受付件数":61,"来院数":303,"セルフCI対象数":180,"セルフCI利用率":33.9},{"拠点名":"二和向台","経過週":4,"自動受付件数":18,"来院数":104,"セルフCI対象数":50,"セルフCI利用率":36.0},{"拠点名":"北綾瀬","経過週":0,"自動受付件数":8,"来院数":519,"セルフCI対象数":294,"セルフCI利用率":2.7},{"拠点名":"北葛西","経過週":0,"自動受付件数":33,"来院数":474,"セルフCI対象数":246,"セルフCI利用率":13.4},{"拠点名":"北葛西","経過週":1,"自動受付件数":26,"来院数":487,"セルフCI対象数":272,"セルフCI利用率":9.6},{"拠点名":"北葛西","経過週":2,"自動受付件数":5,"来院数":195,"セルフCI対象数":116,"セルフCI利用率":4.3},{"拠点名":"千葉ニュータウン中央","経過週":0,"自動受付件数":72,"来院数":343,"セルフCI対象数":207,"セルフCI利用率":34.8},{"拠点名":"千葉ニュータウン中央","経過週":1,"自動受付件数":99,"来院数":353,"セルフCI対象数":221,"セルフCI利用率":44.8},{"拠点名":"千葉ニュータウン中央","経過週":2,"自動受付件数":81,"来院数":380,"セルフCI対象数":221,"セルフCI利用率":36.7},{"拠点名":"千葉ニュータウン中央","経過週":3,"自動受付件数":123,"来院数":432,"セルフCI対象数":264,"セルフCI利用率":46.6},{"拠点名":"千葉ニュータウン中央","経過週":4,"自動受付件数":113,"来院数":396,"セルフCI対象数":236,"セルフCI利用率":47.9},{"拠点名":"千葉ニュータウン中央","経過週":5,"自動受付件数":118,"来院数":403,"セルフCI対象数":237,"セルフCI利用率":49.8},{"拠点名":"千葉ニュータウン中央","経過週":6,"自動受付件数":100,"来院数":417,"セルフCI対象数":231,"セルフCI利用率":43.3},{"拠点名":"千葉ニュータウン中央","経過週":7,"自動受付件数":47,"来院数":178,"セルフCI対象数":95,"セルフCI利用率":49.5},{"拠点名":"天王町","経過週":0,"自動受付件数":1,"来院数":555,"セルフCI対象数":301,"セルフCI利用率":0.3},{"拠点名":"天王町","経過週":1,"自動受付件数":26,"来院数":533,"セルフCI対象数":280,"セルフCI利用率":9.3},{"拠点名":"天王町","経過週":2,"自動受付件数":55,"来院数":587,"セルフCI対象数":297,"セルフCI利用率":18.5},{"拠点名":"天王町","経過週":3,"自動受付件数":96,"来院数":570,"セルフCI対象数":275,"セルフCI利用率":34.9},{"拠点名":"天王町","経過週":4,"自動受付件数":45,"来院数":559,"セルフCI対象数":283,"セルフCI利用率":15.9},{"拠点名":"天王町","経過週":5,"自動受付件数":23,"来院数":204,"セルフCI対象数":105,"セルフCI利用率":21.9},{"拠点名":"天美","経過週":0,"自動受付件数":3,"来院数":421,"セルフCI対象数":248,"セルフCI利用率":1.2},{"拠点名":"天美","経過週":1,"自動受付件数":1,"来院数":339,"セルフCI対象数":209,"セルフCI利用率":0.5},{"拠点名":"小田栄","経過週":0,"自動受付件数":135,"来院数":529,"セルフCI対象数":284,"セルフCI利用率":47.5},{"拠点名":"小田栄","経過週":1,"自動受付件数":111,"来院数":473,"セルフCI対象数":255,"セルフCI利用率":43.5},{"拠点名":"小田栄","経過週":2,"自動受付件数":129,"来院数":488,"セルフCI対象数":278,"セルフCI利用率":46.4},{"拠点名":"小田栄","経過週":3,"自動受付件数":85,"来院数":417,"セルフCI対象数":214,"セルフCI利用率":39.7},{"拠点名":"小田栄","経過週":4,"自動受付件数":15,"来院数":51,"セルフCI対象数":33,"セルフCI利用率":45.5},{"拠点名":"川口","経過週":0,"自動受付件数":3,"来院数":350,"セルフCI対象数":168,"セルフCI利用率":1.8},{"拠点名":"志木","経過週":0,"自動受付件数":17,"来院数":595,"セルフCI対象数":317,"セルフCI利用率":5.4},{"拠点名":"志木","経過週":1,"自動受付件数":1,"来院数":81,"セルフCI対象数":51,"セルフCI利用率":2.0},{"拠点名":"新百合ヶ丘","経過週":0,"自動受付件数":7,"来院数":186,"セルフCI対象数":108,"セルフCI利用率":6.5},{"拠点名":"新鎌ケ谷","経過週":0,"自動受付件数":22,"来院数":638,"セルフCI対象数":359,"セルフCI利用率":6.1},{"拠点名":"新鎌ケ谷","経過週":1,"自動受付件数":8,"来院数":683,"セルフCI対象数":392,"セルフCI利用率":2.0},{"拠点名":"新鎌ケ谷","経過週":2,"自動受付件数":19,"来院数":704,"セルフCI対象数":397,"セルフCI利用率":4.8},{"拠点名":"新鎌ケ谷","経過週":3,"自動受付件数":5,"来院数":788,"セルフCI対象数":448,"セルフCI利用率":1.1},{"拠点名":"新鎌ケ谷","経過週":4,"自動受付件数":11,"来院数":694,"セルフCI対象数":401,"セルフCI利用率":2.7},{"拠点名":"新鎌ケ谷","経過週":5,"自動受付件数":12,"来院数":703,"セルフCI対象数":402,"セルフCI利用率":3.0},{"拠点名":"新鎌ケ谷","経過週":6,"自動受付件数":9,"来院数":251,"セルフCI対象数":137,"セルフCI利用率":6.6},{"拠点名":"村上","経過週":0,"自動受付件数":8,"来院数":553,"セルフCI対象数":332,"セルフCI利用率":2.4},{"拠点名":"村上","経過週":1,"自動受付件数":18,"来院数":580,"セルフCI対象数":356,"セルフCI利用率":5.1},{"拠点名":"村上","経過週":2,"自動受付件数":10,"来院数":589,"セルフCI対象数":354,"セルフCI利用率":2.8},{"拠点名":"村上","経過週":3,"自動受付件数":10,"来院数":575,"セルフCI対象数":357,"セルフCI利用率":2.8},{"拠点名":"村上","経過週":4,"自動受付件数":17,"来院数":510,"セルフCI対象数":278,"セルフCI利用率":6.1},{"拠点名":"村上","経過週":5,"自動受付件数":5,"来院数":70,"セルフCI対象数":40,"セルフCI利用率":12.5},{"拠点名":"東品川","経過週":0,"自動受付件数":149,"来院数":630,"セルフCI対象数":335,"セルフCI利用率":44.5},{"拠点名":"東品川","経過週":1,"自動受付件数":148,"来院数":621,"セルフCI対象数":338,"セルフCI利用率":43.8},{"拠点名":"東品川","経過週":2,"自動受付件数":128,"来院数":583,"セルフCI対象数":328,"セルフCI利用率":39.0},{"拠点名":"東品川","経過週":3,"自動受付件数":49,"来院数":213,"セルフCI対象数":127,"セルフCI利用率":38.6},{"拠点名":"東岸和田","経過週":0,"自動受付件数":34,"来院数":480,"セルフCI対象数":275,"セルフCI利用率":12.4},{"拠点名":"東岸和田","経過週":1,"自動受付件数":2,"来院数":471,"セルフCI対象数":271,"セルフCI利用率":0.7},{"拠点名":"東岸和田","経過週":2,"自動受付件数":1,"来院数":154,"セルフCI対象数":94,"セルフCI利用率":1.1},{"拠点名":"東雲","経過週":0,"自動受付件数":30,"来院数":211,"セルフCI対象数":120,"セルフCI利用率":25.0},{"拠点名":"武蔵小山","経過週":0,"自動受付件数":51,"来院数":432,"セルフCI対象数":235,"セルフCI利用率":21.7},{"拠点名":"武蔵小山","経過週":1,"自動受付件数":58,"来院数":461,"セルフCI対象数":225,"セルフCI利用率":25.8},{"拠点名":"武蔵小山","経過週":2,"自動受付件数":24,"来院数":165,"セルフCI対象数":89,"セルフCI利用率":27.0},{"拠点名":"武蔵小杉","経過週":0,"自動受付件数":6,"来院数":552,"セルフCI対象数":301,"セルフCI利用率":2.0},{"拠点名":"海老名","経過週":0,"自動受付件数":15,"来院数":609,"セルフCI対象数":336,"セルフCI利用率":4.5},{"拠点名":"海老名","経過週":1,"自動受付件数":2,"来院数":87,"セルフCI対象数":52,"セルフCI利用率":3.8},{"拠点名":"用賀","経過週":0,"自動受付件数":10,"来院数":196,"セルフCI対象数":100,"セルフCI利用率":10.0},{"拠点名":"用賀","経過週":1,"自動受付件数":8,"来院数":126,"セルフCI対象数":67,"セルフCI利用率":11.9},{"拠点名":"相模原","経過週":0,"自動受付件数":11,"来院数":474,"セルフCI対象数":257,"セルフCI利用率":4.3},{"拠点名":"相模大野","経過週":0,"自動受付件数":13,"来院数":349,"セルフCI対象数":192,"セルフCI利用率":6.8},{"拠点名":"草加松原","経過週":0,"自動受付件数":115,"来院数":627,"セルフCI対象数":349,"セルフCI利用率":33.0},{"拠点名":"草加松原","経過週":1,"自動受付件数":109,"来院数":639,"セルフCI対象数":384,"セルフCI利用率":28.4},{"拠点名":"草加松原","経過週":2,"自動受付件数":117,"来院数":656,"セルフCI対象数":371,"セルフCI利用率":31.5},{"拠点名":"草加松原","経過週":3,"自動受付件数":115,"来院数":666,"セルフCI対象数":383,"セルフCI利用率":30.0},{"拠点名":"草加松原","経過週":4,"自動受付件数":207,"来院数":730,"セルフCI対象数":389,"セルフCI利用率":53.2},{"拠点名":"草加松原","経過週":5,"自動受付件数":198,"来院数":731,"セルフCI対象数":388,"セルフCI利用率":51.0},{"拠点名":"草加松原","経過週":6,"自動受付件数":130,"来院数":706,"セルフCI対象数":393,"セルフCI利用率":33.1},{"拠点名":"草加松原","経過週":7,"自動受付件数":213,"来院数":755,"セルフCI対象数":425,"セルフCI利用率":50.1},{"拠点名":"草加松原","経過週":8,"自動受付件数":67,"来院数":251,"セルフCI対象数":140,"セルフCI利用率":47.9},{"拠点名":"豊中駅前","経過週":0,"自動受付件数":3,"来院数":402,"セルフCI対象数":232,"セルフCI利用率":1.3},{"拠点名":"豊中駅前","経過週":1,"自動受付件数":0,"来院数":427,"セルフCI対象数":256,"セルフCI利用率":0.0},{"拠点名":"豊中駅前","経過週":2,"自動受付件数":0,"来院数":166,"セルフCI対象数":115,"セルフCI利用率":0.0},{"拠点名":"錦糸町","経過週":0,"自動受付件数":54,"来院数":415,"セルフCI対象数":226,"セルフCI利用率":23.9},{"拠点名":"錦糸町","経過週":1,"自動受付件数":67,"来院数":439,"セルフCI対象数":218,"セルフCI利用率":30.7},{"拠点名":"錦糸町","経過週":2,"自動受付件数":71,"来院数":481,"セルフCI対象数":243,"セルフCI利用率":29.2},{"拠点名":"錦糸町","経過週":3,"自動受付件数":76,"来院数":465,"セルフCI対象数":238,"セルフCI利用率":31.9},{"拠点名":"錦糸町","経過週":4,"自動受付件数":69,"来院数":393,"セルフCI対象数":212,"セルフCI利用率":32.5},{"拠点名":"錦糸町","経過週":5,"自動受付件数":14,"来院数":82,"セルフCI対象数":47,"セルフCI利用率":29.8},{"拠点名":"鶴見緑地","経過週":0,"自動受付件数":3,"来院数":431,"セルフCI対象数":227,"セルフCI利用率":1.3},{"拠点名":"鶴見緑地","経過週":1,"自動受付件数":0,"来院数":372,"セルフCI対象数":207,"セルフCI利用率":0.0}];
+
+const COLORS=['#3b5bdb','#0ca678','#f59f00','#e03131','#7048e8','#1098ad','#e64980','#74b816','#f76707','#2f9e44','#1864ab','#a61e4d','#5c940d','#862e9c','#d6336c','#0b7285','#364fc7','#087f5b'];
+
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ---- SUMMARY CHARTS ----
+// Chart 1: セルフCI利用率 (horizontal bar)
+const sortedRate=[...BY_LOC].sort((a,b)=>b['セルフCI利用率']-a['セルフCI利用率']);
+new Chart(document.getElementById('cSelfRate'),{type:'bar',data:{
+  labels:sortedRate.map(d=>d['拠点名']),
+  datasets:[{
+    label:'セルフチェックイン利用率（%）',
+    data:sortedRate.map(d=>d['セルフCI利用率']),
+    backgroundColor:sortedRate.map(d=>d['セルフCI利用率']>=40?'#0ca678bb':d['セルフCI利用率']>=20?'#3b5bdbb0':d['セルフCI利用率']>=10?'#f59f00b0':'#e03131b0'),
+    borderWidth:0
+  }]
+},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.x}%`}}},scales:{x:{beginAtZero:true,max:55,title:{display:true,text:'利用率（%）'}}}}});
+
+// Chart 2: Stacked bar — セルフCI件数 / 非皮膚ネット問診（対象） / 皮膚コメント
+const sortedStack=[...BY_LOC].sort((a,b)=>b['セルフCI利用率']-a['セルフCI利用率']);
+new Chart(document.getElementById('cStack'),{type:'bar',data:{
+  labels:sortedStack.map(d=>d['拠点名']),
+  datasets:[
+    {label:'セルフCI件数',data:sortedStack.map(d=>d['自動受付件数合計']),backgroundColor:'#3b5bdbcc',borderWidth:0},
+    {label:'セルフCI対象（未利用）',data:sortedStack.map(d=>d['セルフCI対象数合計']-d['自動受付件数合計']),backgroundColor:'#3b5bdb22',borderWidth:0},
+    {label:'皮膚コメント数（対象外）',data:sortedStack.map(d=>{const row=BY_LOC.find(r=>r['拠点名']===d['拠点名']);return Math.round(row['ネット問診利用率']/100*row['来院数合計'])-row['セルフCI対象数合計'];}),backgroundColor:'#e0313133',borderWidth:0}
+  ]
+},options:{indexAxis:'y',responsive:true,plugins:{legend:{position:'bottom'}},scales:{x:{stacked:true},y:{stacked:true}}}});
+
+// Chart 3: daily avg
+const sortedAvg=[...BY_LOC].sort((a,b)=>b['1日平均セルフCI']-a['1日平均セルフCI']);
+new Chart(document.getElementById('cDailyAvg'),{type:'bar',data:{
+  labels:sortedAvg.map(d=>d['拠点名']),
+  datasets:[{label:'1日平均セルフCI件数',data:sortedAvg.map(d=>d['1日平均セルフCI']),backgroundColor:'#7048e899',borderWidth:0}]
+},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+
+// Chart 4: ネット問診利用率 all 45
+const all45=[...BY_LOC,...NOT_STARTED.map(d=>({拠点名:d['拠点名'],ネット問診利用率:d['ネット問診利用率']}))].sort((a,b)=>b['ネット問診利用率']-a['ネット問診利用率']);
+new Chart(document.getElementById('cUsage'),{type:'bar',data:{
+  labels:all45.map(d=>d['拠点名']),
+  datasets:[{label:'ネット問診利用率(%)',data:all45.map(d=>d['ネット問診利用率']),backgroundColor:all45.map(d=>d['ネット問診利用率']>=75?'#0ca678aa':d['ネット問診利用率']>=65?'#f59f00aa':'#e03131aa'),borderWidth:0}]
+},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{min:55,max:85},x:{ticks:{maxRotation:90,font:{size:9}}}}}});
+
+// ---- ROLLOUT TIMELINE ----
+const tlGroups={};
+BY_LOC.forEach(d=>{const m=d['開始日_str'].slice(0,7);if(!tlGroups[m])tlGroups[m]=[];tlGroups[m].push(d);});
+const tlColors={0:'#3b5bdb',1:'#0ca678',2:'#f59f00',3:'#e03131',4:'#7048e8',5:'#1098ad',6:'#e64980'};
+const tlEl=document.getElementById('tlContainer');
+Object.keys(tlGroups).sort().forEach((m,mi)=>{
+  const byDate={};
+  tlGroups[m].sort((a,b)=>a['開始日_str'].localeCompare(b['開始日_str'])).forEach(d=>{if(!byDate[d['開始日_str']])byDate[d['開始日_str']]=[];byDate[d['開始日_str']].push(d);});
+  const html=Object.entries(byDate).map(([dt,locs])=>`<div class="tl-item"><div class="tl-dot" style="background:${tlColors[mi%7]};"></div><div class="tl-label">${dt}</div><div class="tl-locs">${locs.map(d=>`<span class="tl-loc" style="background:${tlColors[mi%7]}22;color:${tlColors[mi%7]};">${d['拠点名']} <strong>利用率${d['セルフCI利用率']}%</strong></span>`).join('')}</div></div>`).join('');
+  tlEl.innerHTML+=`<div style="margin-bottom:20px;"><div style="font-size:11px;font-weight:700;color:#fff;background:${tlColors[mi%7]};display:inline-block;padding:2px 10px;border-radius:4px;margin-bottom:10px;">${m.replace('-','年')}月</div><div class="timeline">${html}</div></div>`;
+});
+// not started
+const nsTbody=document.getElementById('notStartedTbody');
+NOT_STARTED.sort((a,b)=>b['来院数合計']-a['来院数合計']).forEach(d=>{
+  const uB=d['ネット問診利用率']>=75?'b-hi':d['ネット問診利用率']>=65?'b-md':'b-lo';
+  const sB=d['皮膚疾患割合']>=27?'b-hi':d['皮膚疾患割合']>=22?'b-md':'b-lo';
+  nsTbody.innerHTML+=`<tr><td>${d['拠点名']}</td><td>${d['来院数合計'].toLocaleString()}</td><td>${d['ネット問診数合計'].toLocaleString()}</td><td><span class="b ${uB}">${d['ネット問診利用率']}%</span></td><td>${d['皮膚コメント数合計'].toLocaleString()}</td><td><span class="b ${sB}">${d['皮膚疾患割合']}%</span></td></tr>`;
+});
+
+// ---- WEEKLY TREND ----
+const allLocs=[...new Set(WEEKLY.map(d=>d['拠点名']))].sort();
+const selLocs=new Set(['草加松原','千葉ニュータウン中央','錦糸町','東品川','小田栄']);
+const locBtnsEl=document.getElementById('locBtns');
+allLocs.forEach(loc=>{
+  const btn=document.createElement('button');
+  btn.className='loc-btn'+(selLocs.has(loc)?' sel':'');
+  btn.textContent=loc;
+  btn.onclick=()=>{
+    if(selLocs.has(loc)){selLocs.delete(loc);btn.classList.remove('sel');}
+    else{selLocs.add(loc);btn.classList.add('sel');}
+    updateWeeklyCharts();
+  };
+  locBtnsEl.appendChild(btn);
+});
+let wRateChart,wCountChart;
+function buildWeeklyData(metric){
+  const locs=[...selLocs];
+  const maxWeek=Math.max(...WEEKLY.filter(d=>locs.includes(d['拠点名'])).map(d=>d['経過週']));
+  const labels=Array.from({length:maxWeek+1},(_,i)=>'Week '+i);
+  const datasets=locs.map((loc,i)=>{
+    const bw={};WEEKLY.filter(d=>d['拠点名']===loc).forEach(d=>bw[d['経過週']]=d[metric]);
+    return{label:loc,data:labels.map((_,w)=>bw[w]??null),borderColor:COLORS[i%COLORS.length],backgroundColor:COLORS[i%COLORS.length]+'33',tension:.3,fill:false,spanGaps:true};
+  });
+  return{labels,datasets};
+}
+function updateWeeklyCharts(){
+  if(wRateChart)wRateChart.destroy();
+  if(wCountChart)wCountChart.destroy();
+  wRateChart=new Chart(document.getElementById('cWeekly'),{type:'line',data:buildWeeklyData('セルフCI利用率'),options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,title:{display:true,text:'セルフチェックイン利用率（%）'}}}}});
+  wCountChart=new Chart(document.getElementById('cWeeklyCount'),{type:'line',data:buildWeeklyData('自動受付件数'),options:{responsive:true,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,title:{display:true,text:'セルフチェックイン件数（件）'}}}}});
+}
+updateWeeklyCharts();
+
+// ---- DETAIL TABLE ----
+function ciBadge(r){return r>=40?'b-hi':r>=20?'b-md':r>=5?'b-lo':'b-zr';}
+function renderDetail(key){
+  const sorted=[...BY_LOC].sort((a,b)=>b[key]-a[key]);
+  document.getElementById('detailTbody').innerHTML=sorted.map(d=>`<tr>
+    <td>${d['拠点名']}</td><td>${d['開始日_str']}</td><td>${d['集計日数']}日</td>
+    <td>${d['来院数合計'].toLocaleString()}</td><td>${d['自動受付件数合計'].toLocaleString()}</td>
+    <td>${d['セルフCI対象数合計'].toLocaleString()}</td>
+    <td><span class="b ${ciBadge(d['セルフCI利用率'])}">${d['セルフCI利用率']}%</span></td>
+    <td>${d['1日平均セルフCI']}</td>
+    <td>${d['ネット問診利用率']}%</td><td>${d['皮膚疾患割合']}%</td>
+  </tr>`).join('');
+  document.getElementById('notStartedTbody2').innerHTML=NOT_STARTED.map(d=>`<tr>
+    <td>${d['拠点名']}</td><td>—</td><td>—</td>
+    <td>${d['来院数合計'].toLocaleString()}</td><td>0</td><td>—</td>
+    <td><span class="b b-zr">未導入</span></td><td>—</td>
+    <td>${d['ネット問診利用率']}%</td><td>${d['皮膚疾患割合']}%</td>
+  </tr>`).join('');
+}
+renderDetail('セルフCI利用率');
+function sortDetail(key,btn){
+  renderDetail(key);
+  document.querySelectorAll('.fbar button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ---- INSIGHTS ----
+const INSIGHTS=[
+  {ico:'📐',title:'利用率の定義を正規化：皮膚疾患を除外',text:'セルフチェックイン利用率＝セルフCI件数÷（ネット問診数－皮膚コメント数）。皮膚疾患は対象外のため分母から除外。これにより拠点間の公平な比較が可能になる。'},
+  {ico:'🥇',title:'小田栄・千葉NT中央が最高水準（44〜45%）',text:'小田栄44.6%、千葉ニュータウン中央44.0%がトップ2。対象患者の約半数がセルフチェックインを活用しており、ベストプラクティス拠点として横展開の対象となり得る。'},
+  {ico:'📈',title:'草加松原はWeek4以降50%超に到達',text:'草加松原はWeek0〜3の30%台から、Week4・5で50%超に上昇。期間全体でも39.4%と高水準。一定の習熟期間を経てさらに定着が進む傾向が確認できる。'},
+  {ico:'🔄',title:'東品川・錦糸町は初週から安定して40%前後',text:'東品川はWeek0（44.5%）から全週38〜44%で推移。錦糸町もWeek0（23.9%）から翌週以降30%台に安定。立ち上がりの高さが定着水準を示唆している。'},
+  {ico:'⚠️',title:'新鎌ケ谷・豊中駅前・鶴見緑地は5%未満で低迷',text:'新鎌ケ谷3.4%・豊中駅前0.5%・鶴見緑地0.7%は稼働日数があるにもかかわらず極めて低い。端末稼働・スタッフ案内・導線設計の再点検が必要。'},
+  {ico:'🔬',title:'皮膚疾患割合が高い拠点ほど分母が小さくなる',text:'武蔵小杉（皮膚32.6%）・相模大野（31.4%）は皮膚割合が高く、セルフCI対象者がネット問診者の2/3程度しかいない。絶対件数の少なさを利用率で補正する本指標の意義が大きい。'},
+  {ico:'📅',title:'7月後半開始の拠点は評価期間が短い点に注意',text:'川口（4日）・新百合ヶ丘（3日）・東雲（5日）など7月下旬開始拠点は稼働日数が極めて少なく、利用率の変動幅が大きい。継続モニタリングが必要。'},
+  {ico:'🗺️',title:'未導入18拠点には大型拠点が集中',text:'光が丘（6,086件）・茅ヶ崎（5,579件）・西新井（5,324件）等が未導入。これらへの展開はセルフCI件数のインパクトが最大級。ネット問診利用率が高い東戸塚（78.7%）・八千代緑が丘（79.8%）も有望。'},
+  {ico:'🎯',title:'セルフCI利用率20%以上が「定着」の目安',text:'先行7拠点（草加松原・千葉NT中央・小田栄・東品川・二和向台・錦糸町・武蔵小山）が20%超。これらの運用ノウハウをまとめ、新規導入拠点の立ち上げ支援に活かすことが有効。'},
+];
+document.getElementById('insContainer').innerHTML=INSIGHTS.map(i=>`<div class="ins"><div class="ico">${i.ico}</div><h4>${i.title}</h4><p>${i.text}</p></div>`).join('');
+</script>
+</body>
+</html>
